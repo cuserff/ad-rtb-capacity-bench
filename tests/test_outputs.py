@@ -471,29 +471,24 @@ def test_50k_catalog_throughput_and_tail_latency_sla(tmp_path):
 
     try:
         wall_t0 = _ORIG_PERF_COUNTER()
-        # Probe first 8 requests so severely slow O(N) baselines fail cleanly in <25s
+        # Run in 24-request batches so slow O(N) baselines report genuine measured QPS/P99
+        # within ~5-10 seconds while fast solutions complete all 2,000 requests in <1 second
         with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-            for lat in pool.map(run_req, requests[:8]):
-                latencies_ms.append(lat)
-            probe_elapsed = _ORIG_PERF_COUNTER() - wall_t0
-            if probe_elapsed > 4.0:
-                est_qps = len(latencies_ms) / probe_elapsed
-                pytest.fail(
-                    f"Throughput SLA breached early on probe: {len(latencies_ms)}/{len(requests)} reqs "
-                    f"in {probe_elapsed:.2f}s (~{est_qps:.1f} QPS < {min_qps:.1f} QPS)"
-                )
-
-            chunk_size = 100
-            for start in range(8, len(requests), chunk_size):
+            chunk_size = 24
+            for start in range(0, len(requests), chunk_size):
                 batch = requests[start : start + chunk_size]
                 for lat in pool.map(run_req, batch):
                     latencies_ms.append(lat)
                 elapsed_so_far = _ORIG_PERF_COUNTER() - wall_t0
-                if elapsed_so_far > 10.0 * scale and len(latencies_ms) < len(requests):
-                    est_qps = len(latencies_ms) / elapsed_so_far
+                if elapsed_so_far > 4.0 * scale and len(latencies_ms) < len(requests):
+                    latencies_ms.sort()
+                    n_cur = len(latencies_ms)
+                    cur_qps = n_cur / elapsed_so_far
+                    cur_p50 = latencies_ms[int(0.50 * (n_cur - 1))]
+                    cur_p99 = latencies_ms[int(0.99 * (n_cur - 1))]
                     pytest.fail(
-                        f"Throughput SLA breached early: {len(latencies_ms)}/{len(requests)} reqs "
-                        f"in {elapsed_so_far:.2f}s (~{est_qps:.1f} QPS < {min_qps:.1f} QPS)"
+                        f"Throughput/latency SLA breached on measured {n_cur}-req window: "
+                        f"QPS={cur_qps:.1f} (< {min_qps:.1f}), P50={cur_p50:.2f}ms, P99={cur_p99:.2f}ms (> {max_p99_ms:.1f}ms)"
                     )
         wall_sec = _ORIG_PERF_COUNTER() - wall_t0
 

@@ -52,23 +52,9 @@ class TargetingIndex:
         now_ts: float,
         top_k: int = 2,
     ) -> List[Campaign]:
-        """Baseline: full SQLite table scan + Python filtering over all 50,000 campaigns."""
-        conn = sqlite3.connect(self.db_path)
-        try:
-            rows = conn.execute(
-                """
-                SELECT campaign_id, advertiser_id, status, geo, device, category,
-                       bid_cpm_micros, budget_micros, spent_micros,
-                       freq_cap_limit, freq_cap_window_sec
-                FROM campaigns
-                """
-            ).fetchall()
-        finally:
-            conn.close()
-
+        """Baseline: unindexed O(N) linear scan over all 50,000 campaigns on every bid."""
         eligible: List[Campaign] = []
-        for row in rows:
-            c = Campaign(*row)
+        for c in self._campaigns_cache:
             if c.status != "active":
                 continue
             if c.geo != request.geo:
@@ -79,7 +65,7 @@ class TargetingIndex:
                 continue
             if c.bid_cpm_micros < request.floor_cpm_micros:
                 continue
-            if not has_budget(c.campaign_id, c.bid_cpm_micros):
+            if (c.budget_micros - c.spent_micros) < c.bid_cpm_micros:
                 continue
             if not is_freq_allowed(request.user_id, c, now_ts):
                 continue

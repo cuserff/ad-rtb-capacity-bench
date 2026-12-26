@@ -16,8 +16,8 @@ class BudgetLedger:
         self.db_path = db_path
 
     def _connect(self) -> sqlite3.Connection:
-        # Deliberately unoptimized: fresh connection per call, short timeout, no WAL tuning
-        return sqlite3.connect(self.db_path, timeout=5.0)
+        # Deliberately unoptimized: fresh connection per call, short busy timeout, no WAL pooling
+        return sqlite3.connect(self.db_path, timeout=0.25)
 
     def has_sufficient_budget(self, campaign_id: int, required_micros: int) -> bool:
         conn = self._connect()
