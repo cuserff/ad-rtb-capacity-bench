@@ -1,0 +1,18 @@
+services:
+  rtb-bench:
+    build:
+      context: ..
+      dockerfile: environment/Dockerfile
+    image: ad-rtb-bench:latest
+    working_dir: /app
+    network_mode: "none"
+    cpus: 2.0
+    mem_limit: 2g
+    volumes:
+      - ../tests:/tests:ro
+      - ../milestones:/milestones:ro
+      - verifier-logs:/logs/verifier
+    command: ["bash", "/tests/test.sh"]
+
+volumes:
+  verifier-logs:

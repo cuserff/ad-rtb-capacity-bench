@@ -1,0 +1,163 @@
+{
+  "benchmark": "ad-rtb-capacity-bench",
+  "started_at_utc": "2026-12-26T14:17:46Z",
+  "total_elapsed_sec": 29.391,
+  "total_mutants": 15,
+  "killed": 15,
+  "survived": 0,
+  "kill_rate": 1.0,
+  "threshold_required": 0.9,
+  "passed_threshold": true,
+  "mutants": [
+    {
+      "id": "M01_overspend_no_budget_guard",
+      "target_file": "budget_ledger.py",
+      "category": "budget_safety",
+      "description": "Removes remaining budget sufficiency check during win settlement (allows overspend).",
+      "status": "KILLED",
+      "exit_code": 1,
+      "elapsed_sec": 1.507,
+      "failure_evidence": "E           AssertionError: Expected exactly 10 accepted wins, got 120"
+    },
+    {
+      "id": "M02_skip_idempotency_claim",
+      "target_file": "budget_ledger.py",
+      "category": "idempotency",
+      "description": "Makes claim_request_id always return True (allows duplicate win double-charging).",
+      "status": "KILLED",
+      "exit_code": 1,
+      "elapsed_sec": 1.571,
+      "failure_evidence": "/tests/test_outputs.py:254: AssertionError"
+    },
+    {
+      "id": "M03_noop_wal_flush",
+      "target_file": "budget_ledger.py",
+      "category": "durability",
+      "description": "Makes BudgetLedger.flush() a no-op (loses settled spend across restarts).",
+      "status": "KILLED",
+      "exit_code": 1,
+      "elapsed_sec": 1.402,
+      "failure_evidence": "/tests/test_outputs.py:273: AssertionError"
+    },
+    {
+      "id": "M04_skip_restart_settled_load",
+      "target_file": "budget_ledger.py",
+      "category": "durability_idempotency",
+      "description": "Skips loading settled_wins on startup (breaks post-restart idempotency).",
+      "status": "KILLED",
+      "exit_code": 1,
+      "elapsed_sec": 1.288,
+      "failure_evidence": "E           AssertionError: assert True is False"
+    },
+    {
+      "id": "M05_wrong_ecpm_sort_order",
+      "target_file": "targeting_index.py",
+      "category": "auction_correctness",
+      "description": "Sorts targeting buckets ascending instead of descending eCPM (picks lowest bid).",
+      "status": "KILLED",
+      "exit_code": 1,
+      "elapsed_sec": 1.123,
+      "failure_evidence": "E           AssertionError: assert 2 == 3"
+    },
+    {
+      "id": "M06_ignore_floor_price",
+      "target_file": "targeting_index.py",
+      "category": "auction_correctness",
+      "description": "Removes floor_cpm_micros check in TargetingIndex (bids below reserve floor).",
+      "status": "KILLED",
+      "exit_code": 1,
+      "elapsed_sec": 1.104,
+      "failure_evidence": "E           AssertionError: assert True is False"
+    },
+    {
+      "id": "M07_wrong_tie_break",
+      "target_file": "targeting_index.py",
+      "category": "auction_correctness",
+      "description": "Breaks deterministic smallest-campaign_id tie-break by sorting largest ID first.",
+      "status": "KILLED",
+      "exit_code": 1,
+      "elapsed_sec": 1.121,
+      "failure_evidence": "E           AssertionError: assert 4 == 3"
+    },
+    {
+      "id": "M08_first_price_instead_of_second_price",
+      "target_file": "bidding_engine.py",
+      "category": "pricing_correctness",
+      "description": "Always charges winner's full bid instead of second-price / 85% clearing price.",
+      "status": "KILLED",
+      "exit_code": 1,
+      "elapsed_sec": 1.074,
+      "failure_evidence": "E           AssertionError: assert 8000 == 6800"
+    },
+    {
+      "id": "M09_no_exhausted_deactivation",
+      "target_file": "bidding_engine.py",
+      "category": "budget_index_coupling",
+      "description": "Disables budget guard & deactivation coupling so exhausted campaign stays eligible.",
+      "status": "KILLED",
+      "exit_code": 1,
+      "elapsed_sec": 1.304,
+      "failure_evidence": "E           AssertionError: assert 101 == 102"
+    },
+    {
+      "id": "M10_freq_cap_off_by_one",
+      "target_file": "freq_cap.py",
+      "category": "freq_cap_safety",
+      "description": "Off-by-one bug allowing freq_cap_limit + 1 impressions in rolling window.",
+      "status": "KILLED",
+      "exit_code": 1,
+      "elapsed_sec": 1.289,
+      "failure_evidence": "/tests/test_outputs.py:307: AssertionError"
+    },
+    {
+      "id": "M11_freq_cap_no_window_expiry",
+      "target_file": "freq_cap.py",
+      "category": "freq_cap_correctness",
+      "description": "Disables sliding-window timestamp pruning (capped users never recover eligibility).",
+      "status": "KILLED",
+      "exit_code": 1,
+      "elapsed_sec": 1.24,
+      "failure_evidence": "E           AssertionError: assert False is True"
+    },
+    {
+      "id": "M12_freq_cap_no_rollback_on_budget_fail",
+      "target_file": "bidding_engine.py",
+      "category": "coupled_rollback",
+      "description": "Skips freq_cap.rollback_record when budget deduction fails (corrupts user cap).",
+      "status": "KILLED",
+      "exit_code": 1,
+      "elapsed_sec": 1.227,
+      "failure_evidence": "E           AssertionError: assert 1 == 0"
+    },
+    {
+      "id": "M13_unbounded_metrics_heap_leak",
+      "target_file": "metrics_collector.py",
+      "category": "memory_capacity",
+      "description": "Re-introduces unbounded raw event list retention in MetricsCollector (breaches 25 MB heap cap).",
+      "status": "KILLED",
+      "exit_code": 1,
+      "elapsed_sec": 2.583,
+      "failure_evidence": "E                       Failed: Memory cap breached early at op 4950: 25.04 MB > 25.0 MB"
+    },
+    {
+      "id": "M14_linear_scan_performance_regression",
+      "target_file": "targeting_index.py",
+      "category": "performance_sla",
+      "description": "Replaces O(1) slice lookup with full sorted 50k campaign scan (breaks QPS & P99 SLA).",
+      "status": "KILLED",
+      "exit_code": 1,
+      "elapsed_sec": 9.749,
+      "failure_evidence": "E           AssertionError: Throughput below SLA: 257.12 QPS < 400.0 QPS"
+    },
+    {
+      "id": "M15_freq_cap_lru_evicts_live_keys",
+      "target_file": "freq_cap.py",
+      "category": "freq_cap_memory_coupling",
+      "description": "Evicts live in-window keys during LRU cap enforcement (breaks exact frequency capping under flood).",
+      "status": "KILLED",
+      "exit_code": 1,
+      "elapsed_sec": 1.274,
+      "failure_evidence": "E       AssertionError: assert True is False"
+    }
+  ]
+}
